@@ -51,14 +51,14 @@ export class Handler {
       return 'ignored:owner';
     }
 
+    if (findFamily(config, msg.phone)) return 'ignored:family'; // family is never auto-answered
     if (!state.shouldReply(msg.contactId)) return 'ignored:paused';
     if (!this.limiter.allow(msg.contactId)) return 'ignored:rate';
 
-    const fam = findFamily(config, msg.phone);
     const out = await this.brain.reply({
       contact: msg.contactId,
       name: msg.name || null,
-      family: fam ? { name: fam.name, relation: fam.relation } : null,
+      family: null,
       text: msg.text,
     });
     if (!out || !out.reply) return 'no-reply';
