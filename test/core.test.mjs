@@ -7,7 +7,7 @@ import { parseCommand, findFamily, jidToPhone, RateLimiter } from '../src/policy
 import { State } from '../src/state.mjs';
 import { Handler } from '../src/handler.mjs';
 import { BrainClient } from '../src/brain.mjs';
-import { DEFAULT_CONFIG } from '../src/config.mjs';
+import { DEFAULT_CONFIG, languageName, languageCode } from '../src/config.mjs';
 
 const cfg = { ...structuredClone(DEFAULT_CONFIG), family: [{ name: 'Mom', phone: '+55 81 99999-0000', relation: 'mother' }] };
 cfg.owner.language = 'pt';
@@ -58,10 +58,19 @@ test('replies to a contact and tracks its own message id', async () => {
   assert.equal(h.state.isPaused('15551230000'), false);
 });
 
-test('passes family info to brain', async () => {
-  const { h, brainCalls } = rig();
-  await h.handle(incoming({ phone: '5581999990000', contactId: '5581999990000' }));
-  assert.deepEqual(brainCalls[0].family, { name: 'Mom', relation: 'mother' });
+test('family numbers never get an auto-reply', async () => {
+  const { h, brainCalls, sent } = rig();
+  assert.equal(await h.handle(incoming({ phone: '5581999990000', contactId: '5581999990000' })), 'ignored:family');
+  assert.equal(brainCalls.length, 0);
+  assert.equal(sent.length, 0);
+});
+
+test('language helpers', () => {
+  assert.equal(languageName('de'), 'German');
+  assert.equal(languageName('german'), 'German');
+  assert.equal(languageName('brazilian portuguese'), 'Brazilian Portuguese');
+  assert.equal(languageCode('German'), 'de');
+  assert.equal(languageCode('Klingon'), null);
 });
 
 test('owner replying personally pauses that contact and notifies owner', async () => {
